@@ -1,1 +1,2 @@
-/management/quality.local.json
+# 本机质量检查设置与批准记录不提交；共享的 management/quality.json 应提交
+/management/quality.*.json

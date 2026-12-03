@@ -6,6 +6,7 @@
   只有加 --apply-code 才替换，替换前把旧文件备份到 management/recovery/upgrade-时间/。
 - 用户可编辑文件（AGENTS.md、PROJECT.md、各目录 README）有差异：只报告，从不替换。
 - project.json：只在管理代码已与母版一致时迁移 templateVersion；先备份，并追加 history。
+- .gitignore：只追加母版里缺少的规则（整文件逐行比对），保留已有内容。
 - 从不读写、移动或删除 00-brief…90-tmp 中的用户工作文件。
 """
 import argparse, difflib, filecmp, json, shutil, subprocess, sys
@@ -19,7 +20,7 @@ import core  # 母版的 core：用于校验和迁移写入
 CODE_FILES = {'management/PROTOCOL.md', 'management/SCHEMA.md', 'management/QUALITY.md', 'management/quality.py', 'management/core.py', 'management/server.py', 'management/cli.py',
               'management/app.js', 'management/index.html', 'management/style.css', '启动面板.command', '启动面板.bat'}
 STATE = 'management/project.json'
-IGNORE_RULE = b'/management/quality.local.json'
+LOCAL_QUALITY = ['management/quality.local.json', 'management/quality.state.json']
 
 
 def template_files():
@@ -51,29 +52,30 @@ def plan(root):
             (code if rel in CODE_FILES else user).append((rel, diff_text(dest, src, rel)))
     return root, data, missing, code, user
 
+def ignore_rules():
+    lines = (TEMPLATE / '.gitignore').read_text(encoding='utf8').splitlines()
+    return [l.strip() for l in lines if l.strip() and not l.lstrip().startswith('#')]
+
 def ignore_plan(root):
+    """返回 (路径, 原内容, 要追加的字节)。已有规则在文件任何位置都不重复添加。"""
     path = core.path_check(root, '.gitignore')
     if path.exists() and not path.is_file():
         raise ValueError('.gitignore 不是普通文件')
     raw = path.read_bytes() if path.exists() else b''
-    lines = raw.splitlines()
-    # Place the rule after any existing exception; leave existing bytes alone.
-    suffix = b''
-    if not lines or lines[-1] != IGNORE_RULE:
-        newline = b'\r\n' if b'\r\n' in raw else b'\n'
-        suffix = (newline if raw and not raw.endswith(b'\n') else b'') + IGNORE_RULE + newline
-    return path, raw, suffix
+    have = {l.strip() for l in raw.decode('utf8', errors='replace').splitlines()}
+    add = [r.encode('utf8') for r in ignore_rules() if r not in have]
+    if not add: return path, raw, b''
+    nl = b'\r\n' if b'\r\n' in raw else b'\n'
+    return path, raw, (nl if raw and not raw.endswith(b'\n') else b'') + nl.join(add) + nl
 
-def git_tracks_local_config(root):
+def git_tracks_local_quality(root):
     try:
-        return subprocess.run(
-            ['git', 'ls-files', '--error-unmatch', '--', 'management/quality.local.json'],
-            cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            timeout=5).returncode == 0
+        out = subprocess.run(['git', 'ls-files', '--'] + LOCAL_QUALITY, cwd=root, capture_output=True, timeout=5)
+        return out.returncode == 0 and bool(out.stdout.strip())
     except (OSError, subprocess.TimeoutExpired):
         return False
 
-def upgrade(target, dry_run=False, apply_code=False, show_diff=True, log=print, apply_git_ignore=False):
+def upgrade(target, dry_run=False, apply_code=False, show_diff=True, log=print):
     root, data, missing, code, user = plan(target)
     if core.lock_info(root) is not None and not dry_run:
         raise ValueError('项目锁存在（服务或 CLI 正在运行）。请先关闭本项目的面板服务再升级。')
@@ -92,14 +94,14 @@ def upgrade(target, dry_run=False, apply_code=False, show_diff=True, log=print, 
     log('\n[project.json] ' + ('已是 ' + old_version if old_version == core.TEMPLATE_VERSION else
         f'将迁移 templateVersion {old_version}→{core.TEMPLATE_VERSION}（先备份，追加 history，revision+1）' if migrate else
         '管理代码未升级，暂不迁移（旧代码只认旧版本号）'))
+    _, _, ignore_suffix = ignore_plan(root)
+    ignore_added = ignore_suffix.decode('utf8').split()
+    log('\n[.gitignore] ' + ('将追加 ' + '、'.join(ignore_added) + '（保留现有内容）' if ignore_added else '规则已齐全'))
+    if git_tracks_local_quality(root):
+        log('  注意：本机质量配置已被 Git 跟踪；排除规则不会停止跟踪，需用 git rm --cached 另行处理（保留本地文件）。')
     result = {'root': str(root), 'dryRun': dry_run, 'added': missing, 'codeChanged': [r for r, _ in code],
-              'codeReplaced': [], 'userFilesDiffer': [r for r, _ in user], 'migrated': False, 'backup': None}
-    if dry_run or apply_git_ignore:
-        _, _, ignore_suffix = ignore_plan(root)
-        log('\n[本地配置排除规则] ' + ('将添加排除规则（保留现有内容）' if ignore_suffix and apply_git_ignore else
-            '可加 --apply-git-ignore 写入' if ignore_suffix else '已存在'))
-        if git_tracks_local_config(root):
-            log('  注意：本地配置已经被 Git 跟踪；新增排除规则不会停止跟踪，需另行处理。')
+              'codeReplaced': [], 'userFilesDiffer': [r for r, _ in user], 'gitignoreAdded': ignore_added,
+              'migrated': False, 'backup': None}
     if dry_run: return result
     backup = None
     def backup_dir():
@@ -109,18 +111,13 @@ def upgrade(target, dry_run=False, apply_code=False, show_diff=True, log=print, 
             backup.mkdir(parents=True, exist_ok=False)
         return backup
     with core.project_lock(root, 'upgrade'):
-        if apply_git_ignore:
-            path, original, suffix = ignore_plan(root)
-            if suffix:
-                if path.exists():
-                    # Opening in append mode preserves earlier rules and file mode.
-                    with path.open('r+b') as f:
-                        if f.read() != original:
-                            raise ValueError('.gitignore 已变化，请重新预览')
-                        f.write(suffix)
-                else:
-                    with path.open('xb') as f:
-                        f.write(suffix)
+        path, original, suffix = ignore_plan(root)
+        if suffix:
+            # 追加写入：保留已有规则、换行风格和文件权限。
+            existed = path.exists()
+            with path.open('r+b' if existed else 'xb') as f:
+                if existed and f.read() != original: raise ValueError('.gitignore 已变化，请重新预览')
+                f.write(suffix)
         for rel in missing:
             src = TEMPLATE / rel; dest = root / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -146,11 +143,10 @@ def main():
     p = argparse.ArgumentParser(description='把已建项目升级到当前母版（不碰用户工作文件，不删除任何文件）')
     p.add_argument('project'); p.add_argument('--dry-run', action='store_true', help='只列出差异，不写入')
     p.add_argument('--apply-code', action='store_true', help='备份后替换有差异的管理代码与协议，并迁移 project.json')
-    p.add_argument('--apply-git-ignore', action='store_true', help='添加本地质量配置的 Git 排除规则，保留旧规则')
     p.add_argument('--no-diff', action='store_true', help='不打印 diff 正文'); p.add_argument('--json', action='store_true', help='最后输出 JSON 结果')
     a = p.parse_args()
     try:
-        r = upgrade(a.project, a.dry_run, a.apply_code, not a.no_diff, apply_git_ignore=a.apply_git_ignore)
+        r = upgrade(a.project, a.dry_run, a.apply_code, not a.no_diff)
         if a.json: print(json.dumps(r, ensure_ascii=False, indent=2))
     except Exception as e:
         print('升级失败：' + str(e), file=sys.stderr); sys.exit(1)

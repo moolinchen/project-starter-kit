@@ -17,4 +17,4 @@ description: 为游戏策划、美术、3D 或代码任务初始化独立项目�
 
 一次性小任务可减少记录数量，但不绕过验证。完整流程和字段以项目内文档为准。若目标结构或权限不允许，报告确切路径及已完成步骤，继续可独立执行的检查。
 
-代码或游戏项目可按项目内 `management/QUALITY.md` 选择启用质量检查；先复用实际工程已有命令，经用户确认后配置，按 quick / verify / release 分级执行。非代码任务跳过，不自动安装工具或读取全量日志，不绕过原有状态校验。
+代码或游戏项目可按项目内 `management/QUALITY.md` 启用质量检查：`python3 management/cli.py quality init` 从已有脚本生成草稿，由人用 `quality approve` 批准后再 `quality run`。AI 不得自行批准；非代码任务跳过，不自动安装工具，不绕过原有状态校验。

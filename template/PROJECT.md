@@ -1,6 +1,6 @@
 # 项目入口
 
-这是一个独立项目，模板版本 **1.1.0**。先打开根目录的「启动面板.command」（macOS），或「启动面板.bat」（Windows）。也可在本目录运行 `python3 management/server.py`。需要 Python 3.9+，没有第三方依赖。
+这是一个独立项目，模板版本 **1.2.0**。先打开根目录的「启动面板.command」（macOS），或「启动面板.bat」（Windows）。也可在本目录运行 `python3 management/server.py`。需要 Python 3.9+，没有第三方依赖。
 
 项目名称、范围、验收标准、任务、版本、审核、交付、结项和封版状态，统一阅读 **management/project.json** 或本地面板。此文档不重复维护动态状态。
 

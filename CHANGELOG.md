@@ -1,8 +1,14 @@
 # Changelog / 更新记录
 
-## Unreleased / 待发布
+## 1.2.0 (2026-12-03)
 
-- Optional local code quality gates: quick / verify / release, reviewed commands, compact failure output, no automatic installations or AI calls. Existing project state schema unchanged; engine recipes and runner tests included.
+- **Optional quality gates** (quick / verify / release), now under the single CLI: `cli.py quality [level]` (plan), `quality run [level]`, `quality approve`, `quality init [--dry-run]`. `management/quality.py` is the engine; running it directly still works.
+- **Human approval**: commands run only after a person types `yes` in an interactive terminal (`quality approve`). The approval is a fingerprint of all steps and local programs; any change, or a freshly cloned project, needs a new approval. This is a speed bump against unattended AI runs and foreign configs, not a sandbox.
+- **Exit codes**: 0 pass only; 1 failed / timeout / unavailable; 2 configuration error, not enabled or missing level; 3 plan only / needs approval. Results carry a `next` hint.
+- **Layered config**: committed `management/quality.json` (shared steps); git-ignored `management/quality.local.json` (per-machine `programs` and extra steps) and `management/quality.state.json` (approval). `quality.example.json` removed; `quality init` drafts from existing `package.json` scripts and reports detected Godot / Unity / Unreal projects.
+- **Safer runs**: failure output is the first 1 KB + last 3 KB, ANSI colours and progress redraws removed, secret-looking environment values and common token formats masked; timeouts kill the whole process group/tree; programs are resolved with `shutil.which` and shown in the plan; `cwd` accepts `\` separators and a missing directory is reported in the plan instead of failing it.
+- **Upgrade tool**: `.gitignore` rules from the template are merged on every upgrade (whole-file, de-duplicated, existing content and line endings kept); `--apply-git-ignore` removed.
+- `QUALITY.md` slimmed to the project contract; engine recipes moved to `docs/质量检查-引擎预设.md` (not copied into projects). `project.json` fields unchanged; templateVersion 1.0.0 / 1.1.0 / 1.2.0 are accepted. The example project was upgraded with the upgrade tool.
 
 ## 1.1.0 (2026-10-22)
 

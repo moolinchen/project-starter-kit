@@ -19,6 +19,7 @@
 | `review --version V003 --result pass/reject --issues 结论 [--evidence 路径 …]` | 审核；pass 必须有证据路径 |
 | `add-deliverable --version V003 --path 交付路径 --criteria 标准 [--accepted]` | 新增交付；`--accepted` 需该版本已通过 |
 | `preview-cleanup [--write-script]` | 按体积排序的清理预览；可生成需输入 DELETE 的删除脚本（不执行） |
+| `quality [级别]` / `quality run [级别]` / `quality approve` / `quality init` | 可选质量检查（1.2.0）：看计划 / 执行 / 由人批准 / 生成草稿。退出码 0 通过、1 失败、2 配置或缺级、3 待批准或仅计划；AI 不得自行批准。见项目内 `management/QUALITY.md` |
 
 全局参数：`--project 目录`（默认 cli.py 所在项目）、`--json`（JSON 输出）。退出码：0 成功、1 校验或其他错误、2 冲突/锁占用。
 

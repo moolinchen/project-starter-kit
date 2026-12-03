@@ -176,6 +176,31 @@ def cmd_preview_cleanup(root, a):
     cats = [f"{k}: {v['human']}（可复核 {v['eligibleHuman']}）" for k, v in pv['summary']['categories'].items()]
     return {'items(按大小)': rows, 'categories': cats, 'total': f"{t['human']}，其中可人工复核 {t['eligibleHuman']} / {t['eligibleFiles']} 个文件", 'notice': pv['notice']}
 
+def confirm_in_terminal(steps):
+    """Approval is typed by a person; AI tools normally run commands without a terminal."""
+    if not (sys.stdin.isatty() and sys.stderr.isatty()): return None
+    w = sys.stderr.write
+    w('即将批准以下本机命令（runner 不是沙箱，命令可执行任意本地代码）：\n')
+    for s in steps:
+        w(f"  [{s['level']}] {s['name']}  cwd={s['cwd']}  程序={s['program'] or '未找到'}\n      {' '.join(s['argv'])}\n")
+    w('确认这些命令可信并批准？输入 yes：'); sys.stderr.flush()
+    return sys.stdin.readline().strip().lower() == 'yes'
+
+def cmd_quality(root, a):
+    import quality
+    words = list(a.words)
+    action = words.pop(0) if words and words[0] in ('run', 'approve', 'init') else 'plan'
+    level = 'quick'
+    if action in ('plan', 'run') and words: level = words.pop(0)
+    if level not in quality.LEVELS or words:
+        raise CliError('用法：quality [quick|verify|release] ｜ quality run [级别] ｜ quality approve ｜ quality init [--dry-run]')
+    try:
+        if action == 'init': return quality.init_draft(root, write=not a.dry_run)
+        if action == 'approve': return quality.approve(root, confirm_in_terminal)
+        return (quality.run if action == 'run' else quality.plan)(root, level)
+    except (ValueError, OSError) as e:
+        return quality.config_error(e)
+
 def build_parser():
     p = argparse.ArgumentParser(description='项目工作台 CLI（AI 友好；不需要手动处理 token/etag；无删除命令）')
     p.add_argument('--project', help='项目根目录（默认为本文件所在项目）')
@@ -188,16 +213,21 @@ def build_parser():
     s = sub.add_parser('review', help='审核结论'); s.add_argument('--version', required=True); s.add_argument('--result', required=True, choices=['pass', 'reject']); s.add_argument('--issues', required=True); s.add_argument('--evidence', action='append', help='证据路径，可重复；pass 必填')
     s = sub.add_parser('add-deliverable', help='新增交付项'); s.add_argument('--version', required=True); s.add_argument('--path', required=True); s.add_argument('--criteria', required=True); s.add_argument('--accepted', action='store_true', help='直接标为已验收（需该版本已通过）'); s.add_argument('--id'); s.add_argument('--allow-missing', action='store_true')
     s = sub.add_parser('preview-cleanup', help='清理预览（按大小排序，带分类汇总）'); s.add_argument('--write-script', action='store_true', help='生成需输入 DELETE 确认的删除脚本到 90-tmp（不执行）')
+    s = sub.add_parser('quality', help='可选质量检查：[级别] 看计划 / run [级别] 执行 / approve 人工批准 / init 生成草稿（见 management/QUALITY.md）')
+    s.add_argument('words', nargs='*', metavar='动作或级别'); s.add_argument('--dry-run', action='store_true', help='init 只显示草稿，不写文件')
+    s.add_argument('--json', action='store_true', default=argparse.SUPPRESS, help='以 JSON 输出')
     return p
 
 COMMANDS = {'status': cmd_status, 'add-task': cmd_add_task, 'add-version': cmd_add_version, 'submit-review': cmd_submit_review,
-            'review': cmd_review, 'add-deliverable': cmd_add_deliverable, 'preview-cleanup': cmd_preview_cleanup}
+            'review': cmd_review, 'add-deliverable': cmd_add_deliverable, 'preview-cleanup': cmd_preview_cleanup, 'quality': cmd_quality}
 
 def main(argv=None):
     a = build_parser().parse_args(argv)
     root = Path(a.project).resolve() if a.project else Path(__file__).resolve().parent.parent
     try:
-        out(COMMANDS[a.cmd](root, a), a.json); return 0
+        res, code = COMMANDS[a.cmd](root, a), 0
+        if isinstance(res, tuple): res, code = res  # quality：0 通过 / 1 失败 / 2 配置或缺级 / 3 仅计划或待批准
+        out(res, a.json); return code
     except core.Conflict as e:
         print('冲突：' + str(e), file=sys.stderr); return EXIT_CONFLICT
     except (CliError, ValueError, OSError) as e:

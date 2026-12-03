@@ -25,6 +25,6 @@ let html=run("compareHtml(data.reviews[1])");assert.match(html,/\/files\/30-work
 run("compareMode['R002']='overlay'");html=run("compareHtml(data.reviews[1])");assert.match(html,/type="range"/);assert.match(html,/data-onion="R002"/);tests++;
 assert.match(run("fileUrl('30-work/中 文.png')"),/^\/files\/30-work\/%E4%B8%AD%20%E6%96%87\.png$/);run('online=false');assert.match(run("compareHtml(data.reviews[1])"),/本地服务/);tests++;
 html=run("summaryHtml({categories:{'90-tmp':{items:1,files:2,bytes:10,human:'10 B',eligibleFiles:2,eligibleHuman:'10 B'}},total:{items:1,files:2,bytes:10,human:'10 B',eligibleFiles:2,eligibleHuman:'10 B'}})");assert.match(html,/总计/);assert.match(html,/90-tmp/);tests++;
-assert.equal(run("blank().templateVersion"),'1.1.0');run("data=blank();data.templateVersion='1.0.0'");run('basic(data)');tests++;
+assert.equal(run("blank().templateVersion"),'1.2.0');run("data=blank();data.templateVersion='1.0.0'");run('basic(data)');tests++;
 console.log(`${tests} 项界面逻辑测试通过（浏览器下载许可未自动接受）`);
 })().catch(e=>{console.error(e);process.exit(1)});
