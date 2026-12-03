@@ -7,9 +7,9 @@ English | [简体中文](README.zh-CN.md)
 The instructions and tools in this kit are written for AI agents to read. You can hand the kit straight to an AI and let it run everything — no need to click scripts yourself:
 
 - By reading the project's `AGENTS.md` and `docs/AI接入.md` (AI integration guide), the AI learns where files go and how to record status.
-- The AI can create projects, upgrade existing ones, record tasks / versions / reviews / deliverables, and generate cleanup previews entirely from the command line (`tools/init_project.py`, `tools/upgrade_project.py`, `management/cli.py`).
+- The AI can create projects, upgrade existing ones, record tasks / versions / reviews / deliverables, generate cleanup previews and run quick / verify / release checks on code or game projects entirely from the command line (`tools/init_project.py`, `tools/upgrade_project.py`, `management/cli.py`).
 - **The web workbench is for people**: check progress, review images, accept deliverables.
-- **Irreversible actions need human confirmation**: replacing management code during an upgrade (`--apply-code`) and running a cleanup deletion script. The tools never delete files on their own, and a deletion script must be run by a person who types `DELETE`.
+- **Irreversible or risky actions need human confirmation**: replacing management code during an upgrade (`--apply-code`), running a cleanup deletion script, and approving quality-check commands (`quality approve`). The tools never delete files on their own, and a deletion script must be run by a person who types `DELETE`.
 
 Example instruction you can copy to your AI:
 
@@ -134,7 +134,7 @@ python3 tools/upgrade_project.py <project-dir>                # only add missing
 python3 tools/upgrade_project.py <project-dir> --apply-code   # back up, replace management code, migrate project.json (needs human confirmation)
 ```
 
-Old code is backed up to `management/recovery/upgrade-<time>-from-<old-version>/`. Editable files such as `AGENTS.md` and `PROJECT.md` only have their differences reported; work files are never touched.
+Old code is backed up to `management/recovery/upgrade-<time>-from-<old-version>/`. Editable files such as `AGENTS.md` and `PROJECT.md` only have their differences reported; work files are never touched. Missing rules from the template `.gitignore` are appended on every upgrade (existing lines are kept and never duplicated), so per-machine quality settings stay out of Git.
 
 ## CLI
 
@@ -149,6 +149,7 @@ Run `python3 management/cli.py <command>` in the project folder:
 | `review` | Approve or reject (approval requires evidence paths) |
 | `add-deliverable` | Register a deliverable |
 | `preview-cleanup [--write-script]` | Cleanup preview; can generate a deletion script that requires typing DELETE and is never run automatically |
+| `quality [level]` | Optional quality gates: show the plan; `quality run [level]` executes, `quality approve` (a person, in a terminal) approves, `quality init` drafts a config |
 
 Options (`[...]` = optional, `…` = repeatable):
 
@@ -161,14 +162,29 @@ Options (`[...]` = optional, `…` = repeatable):
 | `review` | `--version <version-id>` `--result pass\|reject` `--issues <conclusion>` `[--evidence <path> …]` — `pass` requires at least one evidence path |
 | `add-deliverable` | `--version <version-id>` `--path <deliverable-path>` `--criteria <criteria>` `[--accepted]` `[--id <id>]` `[--allow-missing]` — `--accepted` requires the version to have passed review |
 | `preview-cleanup` | `[--write-script]` — writes a deletion script to `90-tmp` that requires typing DELETE; it is never run |
+| `quality` | `[quick\|verify\|release]` (plan) · `run [quick\|verify\|release]` · `approve` · `init [--dry-run]` — exit codes: `0` pass, `1` failed, `2` configuration / missing level, `3` plan only or approval needed |
 
-Global options (before the command): `--project <dir>` (defaults to the project containing `cli.py`) and `--json` (JSON output). Exit codes: `0` success, `1` validation or other error, `2` conflict / lock held. While the workbench server is running, the CLI saves through its local API; otherwise it takes the same project lock and writes through the same validated path. The CLI has no delete command. See also [docs/AI接入.md](docs/AI接入.md) (Chinese).
+Global options (before the command): `--project <dir>` (defaults to the project containing `cli.py`) and `--json` (JSON output). Exit codes: `0` success, `1` validation or other error, `2` conflict / lock held (`quality` uses its own codes, above). While the workbench server is running, the CLI saves through its local API; otherwise it takes the same project lock and writes through the same validated path. The CLI has no delete command. See also [docs/AI接入.md](docs/AI接入.md) (Chinese).
+
+## Optional game/code quality gates
+
+Opt-in, dependency-free quick / verify / release checks through the same CLI. Non-code projects can ignore it.
+
+```sh
+python3 management/cli.py quality init         # draft management/quality.json from scripts the project already has
+python3 management/cli.py quality verify       # show the plan only
+python3 management/cli.py quality approve      # a person approves the commands in a terminal
+python3 management/cli.py quality run verify   # run quick → verify
+```
+
+Exit code 0 is the only pass. Failure output is short and colour-free; timeouts stop the whole process tree. Shared commands in `quality.json` are committed, while per-machine program paths (`quality.local.json`) and the approval stay git-ignored. See [the project rules](template/management/QUALITY.md) and [engine recipes](docs/质量检查-引擎预设.md).
 
 ## Security
 
 - The workbench listens only on the loopback address `127.0.0.1`, so other devices can't reach it; cross-origin writes are rejected.
 - Writes require a session token generated fresh at each start; it stays in memory and is never written to any file.
 - The image endpoint is read-only and serves only regular image files inside the project.
+- Quality checks run local commands and are not a sandbox, so they run only after a person approves them in a terminal; any change to the commands, or a freshly cloned project, needs approval again. Failure output has secret-looking environment values masked before an AI sees it.
 - Nothing is deleted automatically, no global settings or caches are changed, and no payments are involved.
 
 ## Attribution and commercial use
@@ -178,7 +194,3 @@ This project is released under the [MIT License](LICENSE): you may use, modify, 
 Suggested attribution:
 
 > Based on [Project Starter Kit](https://github.com/moolinchen/project-starter-kit) (© 2026 moolinchen, MIT License).
-
-## Optional game/code quality gates
-
-Opt-in, dependency-free quick / verify / release checks through the same CLI: `cli.py quality init` drafts `management/quality.json` from scripts the project already has, a person approves the commands once in a terminal with `cli.py quality approve`, and `cli.py quality run verify` executes them. Exit code 0 is the only pass. Failure output is short, colour-free and has secret-looking environment values masked; timeouts stop the whole process tree. Shared commands are committed, while per-machine program paths and the approval stay git-ignored, so a cloned project must be re-approved. See [the project rules](template/management/QUALITY.md) and [engine recipes](docs/质量检查-引擎预设.md). Non-code projects can ignore it.

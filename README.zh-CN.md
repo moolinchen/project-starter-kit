@@ -7,9 +7,9 @@
 这个包的说明和工具都是写给 AI 读的，可以直接交给 AI 全自动执行，不需要你手动点脚本：
 
 - AI 读项目里的 `AGENTS.md` 和 `docs/AI接入.md`，就知道目录怎么放、状态怎么记。
-- 建项目、升级旧项目、登记任务/版本/审核/交付、生成清理预览，AI 都可以自己用命令完成（`tools/init_project.py`、`tools/upgrade_project.py`、`management/cli.py`）。
+- 建项目、升级旧项目、登记任务/版本/审核/交付、生成清理预览，以及对代码或游戏工程做 quick / verify / release 检查，AI 都可以自己用命令完成（`tools/init_project.py`、`tools/upgrade_project.py`、`management/cli.py`）。
 - **网页工作台是给人用的**：看进度、审图、验收交付。
-- **不可逆的操作要人确认**：升级时替换管理代码（`--apply-code`）、执行清理删除脚本。工具本身不会自动删除任何文件，删除脚本也必须由人手动运行并输入 `DELETE`。
+- **不可逆或有风险的操作要人确认**：升级时替换管理代码（`--apply-code`）、执行清理删除脚本、批准质量检查命令（`quality approve`）。工具本身不会自动删除任何文件，删除脚本也必须由人手动运行并输入 `DELETE`。
 
 可以复制给 AI 的示例指令：
 
@@ -132,7 +132,7 @@ python3 tools/upgrade_project.py 项目目录                # 只补缺少的�
 python3 tools/upgrade_project.py 项目目录 --apply-code   # 备份后替换管理代码，并迁移 project.json（需人确认）
 ```
 
-旧代码备份在 `management/recovery/upgrade-时间-from-旧版本/`。`AGENTS.md`、`PROJECT.md` 等可编辑文件只报告差异，工作文件不会被动。
+旧代码备份在 `management/recovery/upgrade-时间-from-旧版本/`。`AGENTS.md`、`PROJECT.md` 等可编辑文件只报告差异，工作文件不会被动。每次升级还会把母版 `.gitignore` 里缺少的规则追加进项目（保留原有内容，不重复添加），本机的质量检查设置因此不会被误提交。
 
 ## CLI
 
@@ -147,14 +147,29 @@ python3 tools/upgrade_project.py 项目目录 --apply-code   # 备份后替换�
 | `review` | 审核通过或退回（通过须带依据路径） |
 | `add-deliverable` | 登记交付 |
 | `preview-cleanup [--write-script]` | 清理预览；可生成需输入 DELETE 的删除脚本，不会执行 |
+| `quality [级别]` | 可选质量检查：看计划；`quality run [级别]` 执行，`quality approve` 由人在终端批准，`quality init` 生成配置草稿 |
 
-参数详见 [docs/AI接入.md](docs/AI接入.md)。CLI 没有删除命令。
+参数详见 [docs/AI接入.md](docs/AI接入.md)。CLI 没有删除命令。`quality` 的退出码自成一套：`0` 通过、`1` 失败、`2` 配置有误或缺少等级、`3` 只出了计划或需要批准。
+
+## 可选游戏工程质量检查
+
+和其他管理操作走同一个 CLI，按 quick / verify / release 分级检查，无需额外依赖。非代码项目不用启用。
+
+```sh
+python3 management/cli.py quality init         # 从工程里已有的脚本生成 management/quality.json 草稿
+python3 management/cli.py quality verify       # 只看计划
+python3 management/cli.py quality approve      # 由人在终端批准命令
+python3 management/cli.py quality run verify   # 执行 quick → verify
+```
+
+只有退出码 0 表示通过。失败输出简短、去掉颜色码；超时会结束整组子进程。`quality.json` 里的共享命令随仓库提交，本机程序路径（`quality.local.json`）和批准记录不提交。详见 [项目内规则](template/management/QUALITY.md) 和 [引擎接入预设](docs/质量检查-引擎预设.md)。
 
 ## 安全说明
 
 - 工作台只监听本机回环地址 `127.0.0.1`，外部设备访问不到；拒绝跨来源写入。
 - 写入需要每次启动时临时生成的会话 token，只在内存中，不写入任何文件。
 - 图片接口只读，只提供项目内的普通图片文件。
+- 质量检查执行的是本机命令，不是沙箱，所以必须由人在终端批准后才会运行；命令有任何改动，或从别处克隆来的项目，都要重新批准。失败输出交给 AI 前，名称像密钥的环境变量值会被遮盖。
 - 不自动删除文件，不修改全局配置或缓存，不涉及付款。
 
 ## 引用与商用
@@ -164,7 +179,3 @@ python3 tools/upgrade_project.py 项目目录 --apply-code   # 备份后替换�
 建议引用写法：
 
 > 本项目基于 [Project Starter Kit](https://github.com/moolinchen/project-starter-kit)（© 2026 moolinchen，MIT 许可证）。
-
-## 可选游戏工程质量检查
-
-和其他管理操作走同一个 CLI，按 quick / verify / release 分级检查，无需额外依赖：`cli.py quality init` 从工程里已有的脚本生成 `management/quality.json` 草稿；由人在终端运行一次 `cli.py quality approve` 批准命令；之后用 `cli.py quality run verify` 执行。只有退出码 0 表示通过。失败输出简短、去掉颜色码，名称像密钥的环境变量值会被遮盖；超时会结束整组子进程。共享命令随仓库提交，本机程序路径和批准记录不提交，所以克隆来的项目需要重新批准。详见 [项目内规则](template/management/QUALITY.md) 和 [引擎接入预设](docs/质量检查-引擎预设.md)。非代码项目不用启用。
