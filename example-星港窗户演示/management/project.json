@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "templateVersion": "1.1.0",
-  "revision": 1,
+  "templateVersion": "1.2.0",
+  "revision": 2,
   "project": {
     "name": "星港窗户 · 虚构示例",
     "kind": "美术",
@@ -101,6 +101,13 @@
       "action": "模板升级 1.0.0→1.1.0",
       "fromRevision": 0,
       "toRevision": 1
+    },
+    {
+      "id": "Hb53ddcf003961342",
+      "createdAt": "2026-12-03T09:05:48.670875+00:00",
+      "action": "模板升级 1.1.0→1.2.0",
+      "fromRevision": 1,
+      "toRevision": 2
     }
   ]
 }

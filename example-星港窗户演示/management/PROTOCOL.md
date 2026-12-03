@@ -1,4 +1,4 @@
-# 工具无关工作协议 1.1.0
+# 工具无关工作协议 1.2.0
 
 ## 启动与接入
 
@@ -20,6 +20,7 @@ python3 management/cli.py review --version V003 --result pass --issues "符合�
 python3 management/cli.py review --version V003 --result reject --issues "反射仍过亮"
 python3 management/cli.py add-deliverable --version V003 --path 80-deliver/a-final.png --criteria "低反射、可编辑"
 python3 management/cli.py preview-cleanup [--write-script]
+python3 management/cli.py quality [quick|verify|release]   # 可选质量检查，见 QUALITY.md
 ```
 
 - 服务运行中：CLI 从 `management/.server.lock` 读取端口，调用本机 API（自动取 token/etag）保存。

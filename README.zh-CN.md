@@ -1,4 +1,4 @@
-# 项目启动包 1.1.0
+# 项目启动包 1.2.0
 
 [English](README.md) | 简体中文
 
@@ -165,6 +165,6 @@ python3 tools/upgrade_project.py 项目目录 --apply-code   # 备份后替换�
 
 > 本项目基于 [Project Starter Kit](https://github.com/moolinchen/project-starter-kit)（© 2026 moolinchen，MIT 许可证）。
 
-## 可选游戏工程质量检查（预览）
+## 可选游戏工程质量检查
 
-母版内置可选的轻量检查入口，按 quick / verify / release 分级执行经过审核的本地命令；无需额外 Python 依赖，不自动安装引擎工具、不调用 AI。详见 [游戏工程质量检查与引擎接入预设](template/management/QUALITY.md)。非代码项目不用启用，已有项目保留其配置。
+和其他管理操作走同一个 CLI，按 quick / verify / release 分级检查，无需额外依赖：`cli.py quality init` 从工程里已有的脚本生成 `management/quality.json` 草稿；由人在终端运行一次 `cli.py quality approve` 批准命令；之后用 `cli.py quality run verify` 执行。只有退出码 0 表示通过。失败输出简短、去掉颜色码，名称像密钥的环境变量值会被遮盖；超时会结束整组子进程。共享命令随仓库提交，本机程序路径和批准记录不提交，所以克隆来的项目需要重新批准。详见 [项目内规则](template/management/QUALITY.md) 和 [引擎接入预设](docs/质量检查-引擎预设.md)。非代码项目不用启用。

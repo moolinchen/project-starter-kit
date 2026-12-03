@@ -17,4 +17,4 @@
 
 ## 可选代码质量检查
 
-仅当任务涉及代码且项目已启用质量检查时，按 `management/QUALITY.md` 使用 `python3 management/quality.py quick --run` 在任务收尾执行已批准命令；重要功能用 verify，发布前用 release。首次或配置变化先看计划并取得确认。未配置报告未检查，不安装工具；不扩大格式化范围。仅在失败时读取必要错误，最多两轮自动修复；未通过或未运行如实报告。非代码任务跳过此模块，原有状态校验不变。
+仅当 `management/quality.json` 存在且任务涉及代码时使用，规则见 `management/QUALITY.md`：收尾跑 `python3 management/cli.py quality run quick`，重要功能用 verify，发布前用 release。退出码 3 表示需要人批准，请交给人在终端运行 `quality approve`，不要自己批准或修改配置绕过；只有退出码 0 算通过。

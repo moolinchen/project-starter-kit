@@ -1,6 +1,6 @@
 # project.json 数据结构 v1
 
-UTF-8 JSON；schemaVersion=1，templateVersion="1.1.0"（仍接受 "1.0.0"，两者字段相同），revision 为服务管理的非负整数。其他模板版本须人工迁移；旧项目不会自动升级，可用模板包 tools/upgrade_project.py --apply-code 迁移（先备份、追加 history）。
+UTF-8 JSON；schemaVersion=1，templateVersion="1.2.0"（仍接受 "1.0.0"、"1.1.0"，字段相同），revision 为服务管理的非负整数。其他模板版本须人工迁移；旧项目不会自动升级，可用模板包 tools/upgrade_project.py --apply-code 迁移（先备份、追加 history）。
 
 project 为对象，name/kind/scope/acceptance/next 都是字符串。其余集合为数组，每条 id 唯一且只含中文、英文字母、数字、下划线、短横线，1–100 字符。使用面板新增可自动生成编号。
 

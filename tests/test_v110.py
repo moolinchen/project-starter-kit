@@ -45,7 +45,7 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual((b / 'management/core.py').read_bytes(), old_core); self.assertEqual((b / 'project.json').read_bytes(), old_state)
         self.assertEqual((self.root / 'management/core.py').read_bytes(), (BASE / 'template/management/core.py').read_bytes())
         d = json.loads((self.root / 'management/project.json').read_text())
-        self.assertEqual(d['templateVersion'], '1.1.0'); self.assertEqual(d['revision'], json.loads(old_state)['revision'] + 1)
+        self.assertEqual(d['templateVersion'], core.TEMPLATE_VERSION); self.assertEqual(d['revision'], json.loads(old_state)['revision'] + 1)
         self.assertIn('模板升级', d['history'][-1]['action'])
         self.assertEqual((self.root / 'AGENTS.md').read_text(), '用户自定义规则'); self.assertEqual((self.root / '30-work/用户工作.txt').read_text(), '不要动')
         again = upgrade_project.upgrade(self.root, apply_code=True, log=self.quiet)

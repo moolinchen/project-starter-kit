@@ -1,4 +1,4 @@
-# Project Starter Kit 1.1.0
+# Project Starter Kit 1.2.0
 
 English | [简体中文](README.zh-CN.md)
 
@@ -179,6 +179,6 @@ Suggested attribution:
 
 > Based on [Project Starter Kit](https://github.com/moolinchen/project-starter-kit) (© 2026 moolinchen, MIT License).
 
-## Optional game/code quality gates (preview)
+## Optional game/code quality gates
 
-The template includes an opt-in, dependency-free Python runner with quick / verify / release levels. It executes reviewed local project commands, reports short results, and does not install engine tooling or invoke AI. See [quality gates and engine recipes](template/management/QUALITY.md). Existing projects retain their configuration; non-code projects can ignore this module.
+Opt-in, dependency-free quick / verify / release checks through the same CLI: `cli.py quality init` drafts `management/quality.json` from scripts the project already has, a person approves the commands once in a terminal with `cli.py quality approve`, and `cli.py quality run verify` executes them. Exit code 0 is the only pass. Failure output is short, colour-free and has secret-looking environment values masked; timeouts stop the whole process tree. Shared commands are committed, while per-machine program paths and the approval stay git-ignored, so a cloned project must be re-approved. See [the project rules](template/management/QUALITY.md) and [engine recipes](docs/质量检查-引擎预设.md). Non-code projects can ignore it.

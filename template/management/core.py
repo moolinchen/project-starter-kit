@@ -11,9 +11,9 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
-TEMPLATE_VERSION = '1.1.0'
-# 1.0.0 与 1.1.0 的 project.json 字段完全相同；保留旧值以便未迁移数据仍可读。
-SUPPORTED_TEMPLATE_VERSIONS = ('1.0.0', '1.1.0')
+TEMPLATE_VERSION = '1.2.0'
+# 1.0.0、1.1.0、1.2.0 的 project.json 字段完全相同；保留旧值以便未迁移数据仍可读。
+SUPPORTED_TEMPLATE_VERSIONS = ('1.0.0', '1.1.0', '1.2.0')
 IMAGE_TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gif': 'image/gif'}
 
 COLLECTIONS = ('tasks', 'versions', 'reviews', 'deliveries', 'settlements', 'batches', 'seals', 'history')
@@ -298,7 +298,7 @@ def commit(root,new,etag,seal=False,action=None):
   saved,etag=read_state(root); return {'data':saved,'etag':etag}
 
 def migrate(root,target=TEMPLATE_VERSION):
- """仅升级 templateVersion（1.0.0→1.1.0 无字段变化）；先备份，追加 history。"""
+ """仅升级 templateVersion（1.0.0→1.1.0→1.2.0 均无字段变化）；先备份，追加 history。"""
  root=Path(root)
  with STATE_LOCK:
   raw=(root/'management/project.json').read_bytes(); old=json.loads(raw); validate(old,root)
