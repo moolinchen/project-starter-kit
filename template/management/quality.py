@@ -65,7 +65,8 @@ def load(root):
 def run(root, level, approved=False):
     root = root.resolve()
     steps = load(root)
-    selected = [s for s in steps if LEVELS.index(s[1]) <= LEVELS.index(level)]
+    selected = [s for tier in LEVELS[:LEVELS.index(level) + 1]
+                for s in steps if s[1] == tier]
     # Never imply that an empty configuration or an absent tier was verified.
     missing = [tier for tier in LEVELS[:LEVELS.index(level) + 1]
                if not any(s[1] == tier for s in selected)]
@@ -74,6 +75,9 @@ def run(root, level, approved=False):
                 "steps": [{"name": n, "level": l, "argv": a,
                            "cwd": str(c.relative_to(root)), "timeout": t}
                           for n, l, a, c, t in selected]}, 0
+    if missing:
+        return {"status": "incomplete", "level": level, "missingLevels": missing,
+                "steps": [], "notRun": [s[0] for s in selected]}, 2
     results = []
     for name, tier, argv, cwd, timeout in selected:
         # Run only trusted, reviewed project commands; this is not a sandbox.
@@ -98,8 +102,8 @@ def run(root, level, approved=False):
         if status != "pass":
             return {"status": "failed", "level": level, "missingLevels": missing,
                     "steps": results, "notRun": [s[0] for s in selected[len(results):]]}, 1
-    return {"status": "incomplete" if missing else "pass", "level": level,
-            "missingLevels": missing, "steps": results}, 2 if missing else 0
+    return {"status": "pass", "level": level,
+            "missingLevels": [], "steps": results}, 0
 
 
 def main():

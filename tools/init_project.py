@@ -31,7 +31,7 @@ def initialize(target,name,mapping=None,dry_run=False):
  files=[];skipped=[]
  for src in sorted(TEMPLATE.rglob('*')):
   rel=src.relative_to(TEMPLATE)
-  if '__pycache__' in rel.parts or src.name.startswith('.') or 'recovery' in rel.parts: continue
+  if '__pycache__' in rel.parts or (src.name.startswith('.') and rel.as_posix() != '.gitignore') or 'recovery' in rel.parts: continue
   dest=target/rel
   for p in [dest]+list(dest.parents):
    if p==target.parent: break

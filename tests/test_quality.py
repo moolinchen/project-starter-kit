@@ -58,6 +58,27 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(result["missingLevels"], ["release"])
 
+    def test_release_never_executes_with_a_missing_prerequisite(self):
+        marker = self.root / "30-work/marker"
+        for omitted in quality.LEVELS:
+            with self.subTest(omitted=omitted):
+                self.config([self.step(tier, tier, "open('marker','w').close()")
+                             for tier in quality.LEVELS if tier != omitted])
+                result, code = quality.run(self.root, "release", True)
+                self.assertEqual((result["status"], code), ("incomplete", 2))
+                self.assertEqual(result["missingLevels"], [omitted])
+                self.assertFalse(marker.exists())
+
+    def test_release_runs_tiers_in_order_and_preserves_order_within_tier(self):
+        def step(name, tier):
+            return self.step(name, tier, f"open('trace','a').write({name!r}+chr(10))")
+        self.config([step("r", "release"), step("v2", "verify"), step("q", "quick"),
+                     step("v1", "verify")])
+        result, code = quality.run(self.root, "release", True)
+        self.assertEqual((result["status"], code), ("pass", 0))
+        self.assertEqual((self.root / "30-work/trace").read_text().splitlines(),
+                         ["q", "v2", "v1", "r"])
+
     def test_traversal_rejected(self):
         step = self.step("bad", "quick", "pass")
         step["cwd"] = "../"
